@@ -39,3 +39,15 @@ def test_cleaning_handles_duplicate_removal_and_missing_target_safely():
     cleaned = clean_data(df)
     assert len(cleaned) == 2
     assert cleaned.loc[2, "building_age_yr"] == 2.0
+
+
+def test_cleaning_can_preserve_clean_later_building_age_units():
+    df = pd.DataFrame(
+        {
+            "record_id": ["R20001"],
+            "locality": ["Sector West"],
+            "building_age_yr": [24],
+        }
+    )
+    cleaned = clean_data(df, correct_train_unit_mixup=False)
+    assert cleaned.loc[0, "building_age_yr"] == 24.0

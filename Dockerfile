@@ -16,10 +16,9 @@ COPY mlflow.db .
 COPY mlruns ./mlruns
 COPY app ./app
 COPY src ./src
+COPY scripts/start_api.py ./scripts/start_api.py
 
 ENV PYTHONPATH=/app/src
-
-RUN python -c "import sqlite3; c=sqlite3.connect('/app/mlflow.db'); [(c.execute(f\"UPDATE {t} SET {col} = replace({col}, '/home/harshit/Downloads/G187_MP110/mlruns', '/app/mlruns')\")) for t,col in [('experiments','artifact_location'),('runs','artifact_uri'),('logged_models','artifact_location')]]; c.commit(); c.close()"
 
 RUN mkdir -p /app/.mlflow && chown -R appuser:appgroup /app
 
@@ -27,4 +26,4 @@ USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "scripts/start_api.py"]

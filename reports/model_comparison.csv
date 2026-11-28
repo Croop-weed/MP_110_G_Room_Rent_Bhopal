@@ -1,0 +1,3 @@
+model_version,training_dataset,evaluation_dataset,evaluation_record_count,mae,absolute_mae_improvement,improvement_percentage,promotion_decision
+1,Cleaned original train.csv only,Chronologically last 30% of later.csv,90,5273.110859271131,0.0,0.0,promote
+3,Cleaned train.csv + first 70% of later.csv (1000 + 210 rows),Chronologically last 30% of later.csv,90,1957.2776815239276,3315.833177747203,62.88191669472183,promote

@@ -38,19 +38,33 @@ class ChampionModelLoader:
             self._model = mlflow.pyfunc.load_model(self.model_uri)
         except Exception:
             LOGGER.exception(
-                "Champion model loading failed via MLflow; trying packaged artifact"
+                "Champion URI load failed; resolving the same alias to packaged artifacts"
             )
             try:
-                artifact_path = Path(
-                    "/app/mlruns/2/models/m-9f40945653bd4f81a6091dc87c2f6ca6/artifacts/model.pkl"
-                )
-                if not artifact_path.exists():
-                    artifact_path = (
-                        Path.cwd()
-                        / "mlruns/2/models/m-9f40945653bd4f81a6091dc87c2f6ca6/artifacts/model.pkl"
+                from mlflow import MlflowClient
+
+                name = self.model_uri.split("/")[1].split("@")[0]
+                alias = self.model_uri.rsplit("@", 1)[1]
+                version = MlflowClient().get_model_version_by_alias(name, alias)
+                model_id = version.source.rsplit("/", 1)[-1]
+                roots = [Path("/app/mlruns"), Path.cwd() / "mlruns"]
+                artifacts = [
+                    artifact
+                    for root in roots
+                    for artifact in root.glob(f"*/models/{model_id}/artifacts")
+                ]
+                if not artifacts:
+                    raise FileNotFoundError(
+                        f"No packaged artifacts found for champion model {model_id}"
                     )
-                self._model = joblib.load(artifact_path)
-                LOGGER.info("Packaged champion artifact loaded")
+                try:
+                    self._model = mlflow.pyfunc.load_model(str(artifacts[0]))
+                except Exception:
+                    self._model = joblib.load(artifacts[0] / "model.pkl")
+                LOGGER.info(
+                    "Packaged champion artifact loaded",
+                    extra={"model_id": model_id, "version": version.version},
+                )
                 return self._model
             except Exception as exc:
                 LOGGER.exception("Champion model loading failed")
