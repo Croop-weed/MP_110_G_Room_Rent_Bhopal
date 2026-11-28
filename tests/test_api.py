@@ -17,6 +17,7 @@ class FakeModel:
 def client():
     app.state.model_loader = Mock()
     app.state.model_loader.load.return_value = FakeModel()
+    app.state.model_loader.is_loaded = True
     with TestClient(app) as test_client:
         yield test_client
 
@@ -35,7 +36,20 @@ def valid_payload():
 
 
 def test_health(client):
-    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/health").json() == {"status": "ok", "model_loaded": True}
+
+
+def test_health_reports_unloaded_model():
+    from app.model_loader import ModelLoadingError
+
+    loader = Mock()
+    loader.load.side_effect = ModelLoadingError("missing")
+    loader.is_loaded = False
+    app.state.model_loader = loader
+    with TestClient(app) as test_client:
+        response = test_client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "model_loaded": False}
 
 
 def test_successful_prediction(client):

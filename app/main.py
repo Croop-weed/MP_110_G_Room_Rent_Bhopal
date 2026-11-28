@@ -42,9 +42,15 @@ app.state.model_loader = ChampionModelLoader(MODEL_URI, TRACKING_URI)
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    """Liveness and readiness endpoint."""
-    return {"status": "ok"}
+def health(http_request: Request) -> dict[str, str | bool]:
+    """Liveness and readiness endpoint.
+
+    ``status`` stays "ok" while the process is alive (Kubernetes probes both use
+    this path, so failing it would restart the pod). ``model_loaded`` shows
+    whether the champion model is ready to serve predictions.
+    """
+    loader = http_request.app.state.model_loader
+    return {"status": "ok", "model_loaded": bool(loader.is_loaded)}
 
 
 @app.post("/predict", response_model=PredictionResponse)

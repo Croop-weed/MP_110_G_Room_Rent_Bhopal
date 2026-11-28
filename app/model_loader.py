@@ -29,6 +29,11 @@ class ChampionModelLoader:
         self.tracking_uri = tracking_uri
         self._model: PredictionModel | None = None
 
+    @property
+    def is_loaded(self) -> bool:
+        """True once the champion model has been loaded successfully."""
+        return self._model is not None
+
     def load(self) -> PredictionModel:
         if self._model is not None:
             return self._model
