@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 
 import pandas as pd
@@ -17,13 +18,15 @@ from app.schemas import PredictionRequest, PredictionResponse
 MODEL_URI = os.getenv("MLFLOW_MODEL_URI", "models:/pg-rent-g187@champion")
 TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
 
-configure_logging()
 LOGGER = logging.getLogger("pg_rent.application")
 
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
-    """Load the champion model once at startup and release references at shutdown."""
+    """Configure logging, load the champion model once, and log shutdown."""
+    # Configured here rather than at import time so importing the module
+    # (e.g. from tests) does not replace existing logging handlers.
+    configure_logging()
     LOGGER.info("Application startup")
     try:
         application.state.model_loader.load()
@@ -48,17 +51,24 @@ def health() -> dict[str, str]:
 def predict(request: PredictionRequest, http_request: Request) -> PredictionResponse:
     """Predict monthly rent using the complete registered preprocessing pipeline."""
     request_id = getattr(http_request.state, "request_id", None)
-    LOGGER.info("Prediction request", extra={"request_id": request_id})
+    started = time.perf_counter()
     try:
         model = app.state.model_loader.load()
-        frame = pd.DataFrame([request.model_dump()])
-        prediction = model.predict(frame)
+        features = request.model_dump()
+        prediction = model.predict(pd.DataFrame([features]))
         value = float(prediction[0])
         if not (value == value) or value in (float("inf"), float("-inf")):
             raise ValueError("Model returned a non-finite prediction")
+        # Exactly one JSON line per prediction. The features are room details
+        # only; no personal data is ever part of the request.
         LOGGER.info(
-            "Prediction result",
-            extra={"request_id": request_id, "prediction": value},
+            "prediction",
+            extra={
+                "request_id": request_id,
+                "features": features,
+                "prediction": value,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+            },
         )
         return PredictionResponse(prediction=value)
     except ModelLoadingError as exc:
