@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import time
 from contextlib import asynccontextmanager
@@ -59,11 +60,12 @@ def predict(request: PredictionRequest, http_request: Request) -> PredictionResp
     request_id = getattr(http_request.state, "request_id", None)
     started = time.perf_counter()
     try:
-        model = app.state.model_loader.load()
+        loader = http_request.app.state.model_loader
+        model = loader.load()
         features = request.model_dump()
         prediction = model.predict(pd.DataFrame([features]))
         value = float(prediction[0])
-        if not (value == value) or value in (float("inf"), float("-inf")):
+        if not math.isfinite(value):
             raise ValueError("Model returned a non-finite prediction")
         # Exactly one JSON line per prediction. The features are room details
         # only; no personal data is ever part of the request.
@@ -73,10 +75,11 @@ def predict(request: PredictionRequest, http_request: Request) -> PredictionResp
                 "request_id": request_id,
                 "features": features,
                 "prediction": value,
+                "model_version": loader.version,
                 "latency_ms": round((time.perf_counter() - started) * 1000, 2),
             },
         )
-        return PredictionResponse(prediction=value)
+        return PredictionResponse(prediction=value, model_version=loader.version)
     except ModelLoadingError as exc:
         LOGGER.exception("Model loading failure")
         raise HTTPException(
