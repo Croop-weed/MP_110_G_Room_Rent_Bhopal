@@ -64,7 +64,11 @@ The Deployment uses `mp110-api`, 2 replicas, port 8000, and `/health` readiness/
 
 ## Monitoring and retraining
 
-`src/pg_rent/monitoring.py` calculates 10-bin PSI for every numeric feature, compares cleaned training and later data, calculates v1 MAE per locality, sorts later data chronologically, retrains v2 on train plus the first 70%, and evaluates v1/v2 on the final 30%. v2 is promoted only if relative MAE improvement is at least 15%.
+`src/pg_rent/monitoring.py` calculates PSI for the six numeric features using exactly 10 equal-width bins spanning the cleaned training reference range. Values below/above that range are retained in the first/last bucket. Missing values are excluded, and a 0.5 pseudo-count per bucket is used before normalization to avoid zero-proportion logarithms. PSI bands are `low` (<0.10), `moderate` (0.10 to <0.25), and `high` (>=0.25).
+
+For locality MAE and model comparison, the script loads immutable registry version 1 as v1. It sorts `later.csv` by date and record ID, uses the first 70% (210 records for this dataset) with cleaned train (1,000 records) for v2 training, and evaluates both models on the same last 30% (90 records). Preprocessing is fit on this combined training partition only. V2 is registered regardless of outcome, but `champion` moves to v2 only when its evaluation MAE is at least 15% lower; otherwise the alias is explicitly kept on v1.
+
+`clean_data(..., correct_train_unit_mixup=False)` is used for later and holdout data because those files already record building age in years. The factor-12 correction applies only to original training data.
 
 Run it with:
 
@@ -76,7 +80,13 @@ Outputs:
 
 - `reports/psi_results.csv`
 - `reports/locality_mae.csv`
+- `reports/model_comparison.csv`
+- `reports/stage4_report.md`
 - `predictions/holdout_predictions.csv`
+
+The command logs a `v2-chronological-retrain` run to the configured SQLite MLflow experiment, registers the resulting pipeline as a new model version, applies the promotion threshold, records measured values in `findings.yaml`, and predicts every holdout record with the model resolved from the current `champion` alias.
+
+Verified on the current project data: `room_area_sqft` had the highest PSI (2.501566); Market Side had the highest v1 locality MAE (₹8,764.871491). The chronological partition was 210 later rows for training and 90 for evaluation. V1 MAE was ₹5,273.110859 and v2 MAE was ₹1,957.277682, an absolute reduction of ₹3,315.833178 and relative improvement of 62.8819%. V2 passed the 15% rule and is registered as version 3 (versions 1 and 2 were already present); `champion` points to version 3. The 250-row holdout output was checked for matching IDs and finite predictions.
 
 ## MLflow UI
 

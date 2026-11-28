@@ -1,7 +1,7 @@
-feature,psi
-room_area_sqft,4.905400037741854
-building_age_yr,0.6888944663234418
-distance_to_campus_km,0.035543497010151456
-wifi_mbps,0.03456865894425167
-sharing,0.009221964013080607
-meals_per_day,0.0028359175255246736
+feature,psi,interpretation
+room_area_sqft,2.501565920770562,high
+distance_to_campus_km,0.04502630922345066,low
+wifi_mbps,0.04191766737948275,low
+building_age_yr,0.037212748370453144,low
+sharing,0.01681490347775878,low
+meals_per_day,0.011062878919036852,low

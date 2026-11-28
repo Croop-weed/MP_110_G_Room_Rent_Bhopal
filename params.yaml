@@ -1,5 +1,7 @@
 data:
   train_csv: data/train.csv
+  later_csv: data/later.csv
+  holdout_csv: data/holdout_features.csv
   target_column: rent_rs
 
 split:
@@ -9,6 +11,11 @@ split:
 mlflow:
   experiment_name: pg-rent-stage2-g187
   registered_model_name: pg-rent-g187
+
+monitoring:
+  psi_bins: 10
+  later_train_fraction: 0.70
+  promotion_threshold: 0.15
 
 models:
   random_forest_200:
@@ -23,3 +30,4 @@ models:
     n_estimators: 300
     max_depth: 15
     random_state: 42
+    n_jobs: -1

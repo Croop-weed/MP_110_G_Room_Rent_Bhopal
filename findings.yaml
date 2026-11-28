@@ -33,21 +33,25 @@ tracking:
   experiment_name: pg-rent-stage2-g187
   best_run_id: e3f7788253ec4d2ebccea836d99e7385
   registered_model_name: pg-rent-g187
-  champion_version: 2
+  champion_version: 3
 monitoring:
   psi:
-    room_area_sqft: 4.905400037741854
-    building_age_yr: 0.6888944663234418
-    distance_to_campus_km: 0.035543497010151456
-    wifi_mbps: 0.03456865894425167
-    sharing: 0.009221964013080607
-    meals_per_day: 0.0028359175255246736
+    room_area_sqft: 2.501565920770562
+    distance_to_campus_km: 0.04502630922345066
+    wifi_mbps: 0.04191766737948275
+    building_age_yr: 0.037212748370453144
+    sharing: 0.01681490347775878
+    meals_per_day: 0.011062878919036852
   most_drifted_feature: room_area_sqft
   mae_by_group:
     Market Side: 8764.871490777428
+    Sector West: 3873.8488504637394
     Sector East: 3538.9297232545837
-    Sector West: 3474.107039226497
   worst_served_group: Market Side
-  mae_v1_on_check: 5191.818859033713
-  mae_v2_on_check: 2074.66944284562
+  mae_v1_on_check: 5273.110859271131
+  mae_v2_on_check: 1957.2776815239276
+  absolute_mae_improvement: 3315.833177747203
   decision: promote
+  relative_improvement: 0.6288191669472183
+  later_train_records: 210
+  later_evaluation_records: 90

@@ -30,11 +30,19 @@ def _normalize_furnishing(value: object) -> object:
     return {"ful": "full", "sem": "semi", "unf": "unfurnished"}.get(text, text)
 
 
-def clean_data(df: pd.DataFrame) -> pd.DataFrame:
-    """Return an independent copy with only verified audit corrections applied."""
+def clean_data(
+    df: pd.DataFrame, *, correct_train_unit_mixup: bool = True
+) -> pd.DataFrame:
+    """Return an independent copy with verified corrections applied.
+
+    Set ``correct_train_unit_mixup=False`` for clean later/holdout data, where
+    building ages are already recorded in years.
+    """
     cleaned = df.copy(deep=True)
 
-    if {"locality", "building_age_yr"}.issubset(cleaned.columns):
+    if correct_train_unit_mixup and {"locality", "building_age_yr"}.issubset(
+        cleaned.columns
+    ):
         mask = cleaned["locality"] == "Sector West"
         cleaned["building_age_yr"] = pd.to_numeric(
             cleaned["building_age_yr"], errors="coerce"
