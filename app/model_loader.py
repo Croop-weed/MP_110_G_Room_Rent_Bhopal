@@ -28,6 +28,12 @@ class ChampionModelLoader:
         self.model_uri = model_uri
         self.tracking_uri = tracking_uri
         self._model: PredictionModel | None = None
+        self.version: str | None = None
+
+    @property
+    def is_loaded(self) -> bool:
+        """True once the champion model has been loaded successfully."""
+        return self._model is not None
 
     def load(self) -> PredictionModel:
         if self._model is not None:
@@ -36,6 +42,7 @@ class ChampionModelLoader:
         try:
             mlflow.set_tracking_uri(self.tracking_uri)
             self._model = mlflow.pyfunc.load_model(self.model_uri)
+            self.version = self._resolve_version()
         except Exception:
             LOGGER.exception(
                 "Champion URI load failed; resolving the same alias to packaged artifacts"
@@ -61,6 +68,7 @@ class ChampionModelLoader:
                     self._model = mlflow.pyfunc.load_model(str(artifacts[0]))
                 except Exception:
                     self._model = joblib.load(artifacts[0] / "model.pkl")
+                self.version = str(version.version)
                 LOGGER.info(
                     "Packaged champion artifact loaded",
                     extra={"model_id": model_id, "version": version.version},
@@ -71,5 +79,21 @@ class ChampionModelLoader:
                 raise ModelLoadingError(
                     f"Could not load champion model {self.model_uri}"
                 ) from exc
-        LOGGER.info("Champion model loaded", extra={"model_uri": self.model_uri})
+        LOGGER.info(
+            "Champion model loaded",
+            extra={"model_uri": self.model_uri, "version": self.version},
+        )
         return self._model
+
+    def _resolve_version(self) -> str | None:
+        """Registry version behind an ``models:/<name>@<alias>`` URI, if any."""
+        if "@" not in self.model_uri:
+            return None
+        try:
+            from mlflow import MlflowClient
+
+            name, alias = self.model_uri.removeprefix("models:/").split("@", 1)
+            return str(MlflowClient().get_model_version_by_alias(name, alias).version)
+        except Exception:
+            LOGGER.warning("Could not resolve champion version", exc_info=True)
+            return None

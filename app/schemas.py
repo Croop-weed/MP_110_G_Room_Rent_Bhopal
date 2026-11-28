@@ -19,6 +19,7 @@ class PredictionRequest(BaseModel):
 
 
 class PredictionResponse(BaseModel):
-    """Monthly rent prediction in rupees."""
+    """Monthly rent prediction in rupees, and the registry version that made it."""
 
     prediction: float
+    model_version: str | None = None
